@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
 import { generatedAnswerSchema, type GeneratedAnswer } from "@askpdf/contracts";
 
 export interface AiConfiguration {
@@ -69,7 +70,7 @@ export class GeminiProvider implements AiProvider {
       "Define technical terms in plain language when the evidence supports a definition, then explain the mechanism, consequences, and limitations that are relevant to the question.",
       "Synthesize the evidence in your own words. Do not dump raw chunks, slide outlines, repeated headers or footers, isolated fragments, or irrelevant neighboring topics.",
       "When the evidence covers only part of the question, clearly state that limitation instead of filling gaps from outside knowledge.",
-      "Return JSON with claims. Every claim needs one or more citations containing an exact chunkId, pageNumber, and verbatim excerpt from that chunk.",
+      "Return JSON with claims. Each claim must have an id such as claim-1, claim-2, a text field of at most 2000 characters, and one or more citations containing an exact chunkId, pageNumber, and verbatim excerpt of at most 600 characters from that chunk.",
       `Question: ${question}`,
       `Evidence: ${evidenceJson}`,
     ].join("\n\n");
@@ -80,6 +81,7 @@ export class GeminiProvider implements AiProvider {
         temperature: 0.1,
         maxOutputTokens: 2048,
         responseMimeType: "application/json",
+        responseJsonSchema: z.toJSONSchema(generatedAnswerSchema),
       },
     });
     const text = response.text;
